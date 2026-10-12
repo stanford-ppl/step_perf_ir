@@ -16,6 +16,9 @@ message DimShape {
 message ChipletPlacement {
   uint32 domain = 1;
   uint32 shard = 2;
+  // Optional regular logical grid; shard = row * grid_cols + column.
+  uint32 grid_rows = 3;
+  uint32 grid_cols = 4;
 }
 
 message Operation {
