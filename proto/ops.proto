@@ -77,6 +77,7 @@ message Operation {
     Counter counter = 54;
     // 48 is parallel_factor in existing main graphs; regenerate legacy ISCA graphs.
     Shuffle                   shuffle                      = 56;
+    TopK                      topk                         = 58;
   }
   // Present on every operator. 0 means unset; consumers should treat as 1.
   // Hardware replication factor: how many independent physical lanes this operation should be
@@ -608,4 +609,21 @@ message AccumBuffer {
   bool            write_back_mu = 10;
   DataType        dtype_a       = 11; // input
   DataType        dtype_b       = 12; // accumulator & output type
+}
+
+// Streaming TopK over the innermost `rank` stream dimensions (and all elements
+// within each tile), reducing [higher..., lower_0, ..., lower_{rank-1}] of
+// score tiles into [higher..., k] of scalar U64 indices (Tile(Uint64, (1, 1))).
+// When rank == 0, each individual tile is reduced independently.
+message TopK {
+  uint32          input_id     = 1;
+  optional uint32 stream_idx   = 2;
+  uint32          rank         = 3;
+  uint32          k            = 4;
+  // Valid element prefix width for rank == 0 (0 means full tile size R * C).
+  uint32          width        = 5;
+  DataType        input_dtype  = 6;
+  DataType        output_dtype = 7;
+  // Optional simulation override file ID (<id>.hex) for rank == 0.
+  optional uint32 mock_file    = 8;
 }
