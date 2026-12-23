@@ -74,6 +74,8 @@ message Operation {
     Counter2D counter_2d = 53;
     Counter counter = 54;
     Shuffle                   shuffle                      = 56;
+    IterationBodyArg iteration_body_arg = 59;
+    Reduce reduce = 60;
     TopK                      topk                         = 58;
   }
   reserved 48;
@@ -544,37 +546,52 @@ message StaticReassemble {
   bool            write_back_mu         = 6;
 }
 
+// A body is an ordinary, locally scoped STeP graph. Argument IDs name
+// IterationBodyArg operations in body_ops. Outer streams never cross scopes.
+message IterationBodyArg {
+  DataType dtype = 1;
+}
+
+message IterationInput {
+  uint32 outer_id = 1;
+  optional uint32 outer_stream_idx = 2;
+  uint32 body_arg_id = 3;
+}
+
+message IterationState {
+  uint32 body_state_in_id = 1;
+  uint32 body_state_out_id = 2;
+  optional uint32 body_state_out_stream_idx = 3;
+  InitFunc init_func = 4;
+}
+
+message Iteration {
+  repeated Operation body_ops = 1;
+  repeated IterationInput inputs = 2;
+  repeated IterationState states = 3;
+}
+
+message Reduce {
+  // One input per state. State order determines output ports.
+  Iteration iteration = 1;
+  optional uint32 ctr_id = 2;
+  optional uint32 ctr_stream_idx = 3;
+  uint32 rank = 4;
+  bool associative = 5;
+  bool commutative = 6;
+  reserved 7;
+}
+
 message Scan {
-  uint32          input_id1      = 1;
-  optional uint32 stream_idx1    = 2;
-  optional uint32 input_id2      = 3;
-  optional uint32 stream_idx2    = 4;
-  uint32          ctr_id         = 5;
+  reserved 1 to 4, 7 to 9, 11 to 14, 17;
+  reserved "chunk_factor";
+  uint32 ctr_id = 5;
   optional uint32 ctr_stream_idx = 6;
-  ElemtoElemFunc  func1          = 7;
-  optional ElemtoElemFunc func2  = 8;
-  InitFunc        init_func      = 9;
-  bool            inclusive      = 10;
-  DataType        dtype_a        = 11; // input
-  DataType        dtype_b        = 12; // accumulator & output type
-  // below are for STeP simulator
-  uint32          tile_row       = 13; // required for initialization
-  uint32          tile_col       = 14; // required for initialization
-  uint32          compute_bw     = 15;
-  bool            write_back_mu  = 16;
-  // Flash-decoding chunk count C (0/absent/1 = unchunked). The scanned
-  // axis is split into C independent recurrences via strided dealing
-  // (chunk c owns stream elements j = c mod C); each chunk becomes an
-  // extra Select context. Contract: when set, `ctr` already carries the
-  // PER-CHUNK trip count (frontend divides) and the scanned stream
-  // supplies exactly C x per-chunk tiles per invocation.
-  optional uint32 chunk_factor   = 17;
-  // Whether the hardware loop needs PMU storage on its feedback path.
-  // Select emits one initial state per context before it consumes any
-  // feedback, so the loop must hold a full round. Absent: the compiler
-  // buffers every multi-context Scan. False: the round drains on network
-  // buffering alone, which the frontend asserts for this Scan.
-  optional bool   feedback_buffer = 18;
+  bool inclusive = 10;
+  uint32 compute_bw = 15;
+  bool write_back_mu = 16;
+  optional bool feedback_buffer = 18;
+  Iteration iteration = 19;
 }
 
 // Discards every real tile but the last one on a stream, then closes --
