@@ -580,11 +580,13 @@ message Reduce {
   bool associative = 5;
   bool commutative = 6;
   reserved 7;
+  // Absent selects automatic scheduling. Values > 1 require a static
+  // divisible extent and a commutative body. The epilogue merges the lanes.
+  optional uint32 chunk_factor = 8;
 }
 
 message Scan {
   reserved 1 to 4, 7 to 9, 11 to 14, 17;
-  reserved "chunk_factor";
   uint32 ctr_id = 5;
   optional uint32 ctr_stream_idx = 6;
   bool inclusive = 10;
@@ -592,6 +594,9 @@ message Scan {
   bool write_back_mu = 16;
   optional bool feedback_buffer = 18;
   Iteration iteration = 19;
+  // Absent preserves ordered prefixes. With C > 1, position i updates
+  // independent prefix i % C. The static axis length must divide evenly.
+  optional uint32 chunk_factor = 20;
 }
 
 // Discards every real tile but the last one on a stream, then closes --
