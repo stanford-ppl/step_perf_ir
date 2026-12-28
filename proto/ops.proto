@@ -575,14 +575,13 @@ message Reduce {
   // fold(state, element) -> state. Only fold binds outer streams.
   // State order defines the output ports. Initializers define the identity.
   Iteration fold = 1;
-  optional uint32 ctr_id = 2;
-  optional uint32 ctr_stream_idx = 3;
+  reserved 2, 3, 7;
   uint32 rank = 4;
   bool associative = 5;
   bool commutative = 6;
-  reserved 7;
-  // Absent selects automatic scheduling. Values > 1 require a static
-  // divisible extent and an order-independent reduction of the input.
+  // Absent selects automatic scheduling. Values > 1 require an
+  // order-independent (commutative) reduction; dynamic/ragged lengths are
+  // supported via stop-token-triggered Select with zero input padding.
   optional uint32 chunk_factor = 8;
   // combine(left, right) -> state, with the same states and identity as fold.
   // Inputs bind the right state by position. Their outer fields are unused.
